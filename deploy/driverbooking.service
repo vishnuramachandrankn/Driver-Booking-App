@@ -1,0 +1,12 @@
+# ~/.config/systemd/user/driverbooking.service on the course server (a user service: no root needed).
+[Unit]
+Description=driverbooking
+
+[Service]
+WorkingDirectory=%h/apps/driverbooking/apps/api
+EnvironmentFile=%h/.config/driverbooking.env
+ExecStart=/usr/bin/node dist/server.js
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
