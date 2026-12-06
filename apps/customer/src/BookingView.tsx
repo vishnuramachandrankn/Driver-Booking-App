@@ -49,7 +49,7 @@ export function BookingView({ booking: b, onChange, onDone }: Props) {
               {b.driver.rating != null && <span className="muted"> · ★ {b.driver.rating}</span>}
               <p className="muted small">{phoneDisplay(b.driver.phone)}</p>
             </div>
-            <a href={`tel:${b.driver.phone}`}><button>Call</button></a>
+            {b.driver.phone && <a href={`tel:${b.driver.phone}`}><button>Call</button></a>}
           </div>
         </section>
       )}

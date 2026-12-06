@@ -2,7 +2,7 @@
  * Schema migrations, applied in order at startup. Never edit one that has
  * shipped: add a new entry instead. Money is stored in whole rupees.
  */
-export const migrations: { id: number; name: string; sql: string }[] = [
+export const migrations: { id: number; name: string; sql: string; rebuildsTables?: boolean }[] = [
   {
     id: 1,
     name: 'initial',
@@ -119,6 +119,46 @@ CREATE TABLE otp_codes (
   sent_at INTEGER NOT NULL,
   PRIMARY KEY (phone, role)
 );
+`,
+  },
+  {
+    id: 2,
+    name: 'google_sign_in',
+    rebuildsTables: true,
+    // Google accounts may not have a phone number yet, so phone becomes optional (still unique).
+    // SQLite can't drop NOT NULL in place: rebuild both tables, keeping ids so bookings still match.
+    sql: `
+CREATE TABLE customers_new (
+  id INTEGER PRIMARY KEY,
+  phone TEXT UNIQUE,
+  name TEXT,
+  email TEXT,
+  google_sub TEXT UNIQUE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+INSERT INTO customers_new (id, phone, name, created_at) SELECT id, phone, name, created_at FROM customers;
+DROP TABLE customers;
+ALTER TABLE customers_new RENAME TO customers;
+
+CREATE TABLE drivers_new (
+  id INTEGER PRIMARY KEY,
+  phone TEXT UNIQUE,
+  name TEXT,
+  email TEXT,
+  google_sub TEXT UNIQUE,
+  license_no TEXT,
+  skill TEXT NOT NULL DEFAULT 'manual' CHECK (skill IN ('manual','automatic','both')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','suspended')),
+  is_online INTEGER NOT NULL DEFAULT 0,
+  lat REAL,
+  lng REAL,
+  location_updated_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+INSERT INTO drivers_new (id, phone, name, license_no, skill, status, is_online, lat, lng, location_updated_at, created_at)
+  SELECT id, phone, name, license_no, skill, status, is_online, lat, lng, location_updated_at, created_at FROM drivers;
+DROP TABLE drivers;
+ALTER TABLE drivers_new RENAME TO drivers;
 `,
   },
 ];

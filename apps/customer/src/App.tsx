@@ -48,8 +48,8 @@ function Home({ token }: { token: string }) {
     <>
       <Header title="Book a Driver" right={<button className="link" onClick={logout}>Log out</button>} />
       <main className="page">
-        {!me.customer.name ? (
-          <NameForm onSaved={load} />
+        {!me.customer.name || !me.customer.phone ? (
+          <ProfileForm customer={me.customer} onSaved={load} />
         ) : current ? (
           <BookingView booking={current} onChange={setCurrent} onDone={() => { setCurrent(null); load(); }} />
         ) : (
@@ -71,13 +71,26 @@ function Home({ token }: { token: string }) {
   );
 }
 
-function NameForm({ onSaved }: { onSaved: () => void }) {
-  const [name, setName] = useState('');
+/** First-time details: name, plus a mobile number for Google accounts (drivers need to call you). */
+function ProfileForm({ customer, onSaved }: { customer: Customer; onSaved: () => void }) {
+  const [name, setName] = useState(customer.name ?? '');
+  const [phone, setPhone] = useState('');
+  const needsPhone = !customer.phone;
   const { busy, error, run } = useAction();
+  const save = () => run(async () => {
+    await api('/customer/me', { method: 'PATCH', body: { name, ...(needsPhone ? { phone } : {}) } });
+    onSaved();
+  });
   return (
-    <form className="card stack" onSubmit={(e) => { e.preventDefault(); run(async () => { await api('/customer/me', { method: 'PATCH', body: { name } }); onSaved(); }); }}>
-      <h2>Welcome! What should drivers call you?</h2>
-      <label>Your name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+    <form className="card stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <h2>Welcome!{customer.email ? ` Signed in as ${customer.email}.` : ''}</h2>
+      <label>What should drivers call you?<input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+      {needsPhone && (
+        <label>
+          Mobile number (your driver will call you on this)
+          <input inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+      )}
       <button className="primary" disabled={busy}>Continue</button>
       <ErrorText error={error} />
     </form>

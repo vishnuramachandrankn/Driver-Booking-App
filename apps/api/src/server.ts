@@ -27,7 +27,7 @@ app.setErrorHandler((err, req, reply) => {
 });
 
 app.get('/api/health', async () => ({ ok: true }));
-app.get('/api/config', async () => ({ city: CITY, pricing: getPricing() }));
+app.get('/api/config', async () => ({ city: CITY, pricing: getPricing(), googleClientId: env.googleClientId || null }));
 await app.register(authRoutes, { prefix: '/api/auth' });
 await app.register(customerRoutes, { prefix: '/api/customer' });
 await app.register(driverRoutes, { prefix: '/api/driver' });

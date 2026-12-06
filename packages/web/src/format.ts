@@ -15,4 +15,4 @@ export function minutesLabel(min: number) {
 
 export const elapsedMinutes = (fromIso: string, to = Date.now()) => Math.max(0, Math.floor((to - Date.parse(fromIso)) / 60_000));
 
-export const phoneDisplay = (p: string) => p.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
+export const phoneDisplay = (p: string | null | undefined) => !p ? 'No phone yet' : p.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');

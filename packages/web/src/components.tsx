@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { STATUS_LABEL, type BookingStatus, type FareBreakdown, type Role } from '@app/shared';
 import { api, setToken } from './api.ts';
 import { minutesLabel, rupees } from './format.ts';
+import { GoogleButton } from './google.tsx';
 import { useAction } from './hooks.ts';
 
 export function ErrorText({ error }: { error: string | null }) {
@@ -21,12 +22,16 @@ export function Header({ title, right }: { title: string; right?: ReactNode }) {
   );
 }
 
-/** Two-step phone + OTP login. Creates the account on first login. */
+/**
+ * Login: "Continue with Google" (customers and drivers), or phone + OTP.
+ * Either creates the account on first login.
+ */
 export function Login({ role, title, subtitle }: { role: Role; title: string; subtitle: string }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState<{ phone: string; devCode?: string } | null>(null);
-  const { busy, error, run } = useAction();
+  const { busy, error, setError, run } = useAction();
+  const google = role === 'customer' || role === 'driver' ? role : null;
 
   const request = () => run(async () => setSent(await api('/auth/otp/request', { body: { phone, role } })));
   const verify = () =>
@@ -40,6 +45,12 @@ export function Login({ role, title, subtitle }: { role: Role; title: string; su
     <main className="page narrow">
       <h1>{title}</h1>
       <p className="muted">{subtitle}</p>
+      {google && !sent && (
+        <>
+          <div className="card stack"><GoogleButton role={google} onError={setError} /></div>
+          <p className="muted small" style={{ textAlign: 'center' }}>or use your mobile number</p>
+        </>
+      )}
       {!sent ? (
         <form className="card stack" onSubmit={(e) => { e.preventDefault(); request(); }}>
           <label>

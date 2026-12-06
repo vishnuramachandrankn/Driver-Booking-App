@@ -24,7 +24,7 @@ import { emit } from '../realtime.ts';
 import { badRequest, conflict, idParam, notFound, parse } from '../http.ts';
 import { driverBalance } from './driver.ts';
 
-const actor = (phone: string) => `admin:${phone}`;
+const actor = (phone: string | null) => `admin:${phone}`;
 
 export async function adminRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireRole('admin'));
@@ -108,7 +108,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const { status } = parse(z.object({ status: z.enum(['pending', 'approved', 'suspended']) }), req.body);
     const d = getDriver(id);
     if (!d) throw notFound();
-    if (status === 'approved' && (!d.name || !d.licenseNo)) throw badRequest('Driver has not completed their profile');
+    if (status === 'approved' && (!d.name || !d.licenseNo || !d.phone)) throw badRequest('Driver has not completed their profile');
     run(`UPDATE drivers SET status = ?, is_online = CASE WHEN ? = 'approved' THEN is_online ELSE 0 END WHERE id = ?`, status, status, id);
     emit(`driver:${id}`, 'profile', {});
     return getDriver(id);

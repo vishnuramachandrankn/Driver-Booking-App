@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { computeFare, isInServiceArea } from '@app/shared';
-import { requireRole } from '../auth.ts';
+import { requireRole, setAccountPhone } from '../auth.ts';
 import {
   activeBookingForDriver,
   assignDriver,
@@ -50,9 +50,11 @@ export async function driverRoutes(app: FastifyInstance) {
         name: z.string().trim().min(2).max(60),
         licenseNo: z.string().trim().toUpperCase().min(6).max(20),
         skill: z.enum(['manual', 'automatic', 'both']),
+        phone: z.string().optional(),
       }),
       req.body,
     );
+    if (body.phone) setAccountPhone('drivers', req.user.id, body.phone);
     run('UPDATE drivers SET name = ?, license_no = ?, skill = ? WHERE id = ?', body.name, body.licenseNo, body.skill, req.user.id);
     return { driver: me(req.user.id) };
   });

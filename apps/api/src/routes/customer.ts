@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { CITY, MAX_BOOKING_HOURS, estimateFare, isInServiceArea, type Vehicle } from '@app/shared';
-import { requireRole } from '../auth.ts';
+import { requireRole, setAccountPhone } from '../auth.ts';
 import {
   activeBookingForCustomer,
   eligibleDrivers,
@@ -40,13 +40,14 @@ export async function customerRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireRole('customer'));
 
   app.get('/me', async (req) => {
-    const c = one<{ id: number; phone: string; name: string | null }>('SELECT id, phone, name FROM customers WHERE id = ?', req.user.id);
+    const c = one<{ id: number; phone: string | null; name: string | null; email: string | null }>('SELECT id, phone, name, email FROM customers WHERE id = ?', req.user.id);
     if (!c) throw notFound('Account not found');
     return { customer: c, vehicles: listVehicles(c.id), activeBooking: activeBookingForCustomer(c.id), pricing: getPricing() };
   });
 
   app.patch('/me', async (req) => {
-    const { name } = parse(z.object({ name: z.string().trim().min(2).max(60) }), req.body);
+    const { name, phone } = parse(z.object({ name: z.string().trim().min(2).max(60), phone: z.string().optional() }), req.body);
+    if (phone) setAccountPhone('customers', req.user.id, phone);
     run('UPDATE customers SET name = ? WHERE id = ?', name, req.user.id);
     return { ok: true };
   });
@@ -79,8 +80,9 @@ export async function customerRoutes(app: FastifyInstance) {
       }),
       req.body,
     );
-    const customer = one<{ name: string | null }>('SELECT name FROM customers WHERE id = ?', req.user.id);
+    const customer = one<{ name: string | null; phone: string | null }>('SELECT name, phone FROM customers WHERE id = ?', req.user.id);
     if (!customer?.name) throw badRequest('Add your name before booking');
+    if (!customer.phone) throw badRequest('Add your mobile number so the driver can call you');
     if (!isInServiceArea(body)) throw badRequest(`Sorry, we only serve ${CITY.name} right now`);
     const vehicle = one<{ transmission: 'manual' | 'automatic' }>(
       'SELECT transmission FROM vehicles WHERE id = ? AND customer_id = ? AND archived = 0', body.vehicleId, req.user.id,

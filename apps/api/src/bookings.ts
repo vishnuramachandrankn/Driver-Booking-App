@@ -35,7 +35,8 @@ export function setPricing(p: PricingConfig) {
 
 interface DriverRow {
   id: number;
-  phone: string;
+  phone: string | null;
+  email: string | null;
   name: string | null;
   license_no: string | null;
   skill: DriverSkill;
@@ -54,6 +55,7 @@ export function toDriver(r: DriverRow): Driver {
   return {
     id: r.id,
     phone: r.phone,
+    email: r.email,
     name: r.name,
     licenseNo: r.license_no,
     skill: r.skill,
@@ -123,7 +125,7 @@ interface BookingRow {
   reg_no: string;
   transmission: Transmission;
   c_name: string | null;
-  c_phone: string;
+  c_phone: string | null;
   d_name: string | null;
   d_phone: string | null;
   d_rating: number | null;
@@ -166,7 +168,7 @@ function toBooking(r: BookingRow, view: Role): Booking {
     needsManual: !!r.needs_manual,
     vehicle: { id: r.vehicle_id, makeModel: r.make_model, regNo: r.reg_no, transmission: r.transmission },
     customer: { id: r.customer_id, name: r.c_name, phone: r.c_phone },
-    driver: r.driver_id ? { id: r.driver_id, name: r.d_name, phone: r.d_phone!, rating: r.d_rating } : null,
+    driver: r.driver_id ? { id: r.driver_id, name: r.d_name, phone: r.d_phone, rating: r.d_rating } : null,
     rating: r.stars,
   };
   if (view === 'admin' || (view === 'customer' && ['assigned', 'arrived'].includes(r.status))) {

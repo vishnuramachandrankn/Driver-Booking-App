@@ -18,6 +18,8 @@ export const env = {
    */
   otpDevEcho: process.env.OTP_DEV_ECHO === 'true',
   corsOrigins: list(process.env.CORS_ORIGINS),
+  /** OAuth web client ID from Google Cloud (public, not a secret). Empty = Google sign-in off. */
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
 };
 
 if (env.isProd && (env.jwtSecret === 'change-me' || env.jwtSecret.length < 32)) {

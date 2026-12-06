@@ -1,5 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { OAuth2Client, type TokenPayload } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 import type { Role } from '@app/shared';
 import { one, run } from './db.ts';
@@ -9,7 +10,8 @@ import { HttpError, badRequest } from './http.ts';
 export interface AuthUser {
   id: number; // 0 for admins (no admin table yet)
   role: Role;
-  phone: string;
+  /** Phone at login time; null for Google accounts that hadn't added one yet. Admins always have one. */
+  phone: string | null;
 }
 
 declare module 'fastify' {
@@ -92,13 +94,51 @@ export function verifyOtp(phoneInput: string, role: Role, code: string) {
   return { token: signToken(user), user };
 }
 
+const googleClient = new OAuth2Client();
+
+/**
+ * Google sign-in for customers and drivers. The browser gets an ID token from Google;
+ * we check Google's signature and that it was issued for our client ID, then find or
+ * create the account by Google's stable user id ("sub").
+ */
+export async function verifyGoogle(credential: string, role: 'customer' | 'driver') {
+  if (!env.googleClientId) throw new HttpError(503, 'Google sign-in is not set up on this server');
+  let payload: TokenPayload | undefined;
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: env.googleClientId });
+    payload = ticket.getPayload();
+  } catch {
+    throw new HttpError(401, 'Google sign-in failed. Please try again');
+  }
+  if (!payload?.sub || !payload.email || !payload.email_verified) {
+    throw new HttpError(401, 'Your Google account email is not verified');
+  }
+  const table = role === 'customer' ? 'customers' : 'drivers';
+  run(
+    `INSERT INTO ${table} (google_sub, email, name) VALUES (?, ?, ?)
+     ON CONFLICT (google_sub) DO UPDATE SET email = excluded.email`,
+    payload.sub, payload.email, payload.name ?? null,
+  );
+  const row = one<{ id: number; phone: string | null }>(`SELECT id, phone FROM ${table} WHERE google_sub = ?`, payload.sub)!;
+  const user: AuthUser = { id: row.id, role, phone: row.phone };
+  return { token: signToken(user), user };
+}
+
+/** Sets the mobile number on a customer or driver account (Google accounts add it after signing in). */
+export function setAccountPhone(table: 'customers' | 'drivers', id: number, phoneInput: string) {
+  const phone = normalizePhone(phoneInput);
+  const taken = one<{ id: number }>(`SELECT id FROM ${table} WHERE phone = ? AND id != ?`, phone, id);
+  if (taken) throw new HttpError(409, 'This mobile number is already used by another account');
+  run(`UPDATE ${table} SET phone = ? WHERE id = ?`, phone, id);
+}
+
 export function signToken(user: AuthUser) {
   return jwt.sign(user, env.jwtSecret, { expiresIn: '30d' });
 }
 
 export function verifyToken(token: string): AuthUser {
   const p = jwt.verify(token, env.jwtSecret) as AuthUser;
-  if (p.role === 'admin' && !isAdminPhone(p.phone)) throw new Error('No longer an admin');
+  if (p.role === 'admin' && !(p.phone && isAdminPhone(p.phone))) throw new Error('No longer an admin');
   return { id: p.id, role: p.role, phone: p.phone };
 }
 

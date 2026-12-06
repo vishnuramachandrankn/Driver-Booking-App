@@ -40,10 +40,17 @@ export function migrate() {
   const done = new Set(all<{ id: number }>('SELECT id FROM schema_migrations').map((r) => r.id));
   for (const m of migrations) {
     if (done.has(m.id)) continue;
-    tx(() => {
-      db.exec(m.sql);
-      run('INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)', m.id, m.name, nowIso());
-    });
+    // Rebuilding a table that others reference needs foreign keys off (SQLite only allows that outside a transaction).
+    if (m.rebuildsTables) db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      tx(() => {
+        db.exec(m.sql);
+        if (m.rebuildsTables && all('PRAGMA foreign_key_check').length) throw new Error(`Migration ${m.id} broke foreign keys`);
+        run('INSERT INTO schema_migrations (id, name, applied_at) VALUES (?, ?, ?)', m.id, m.name, nowIso());
+      });
+    } finally {
+      if (m.rebuildsTables) db.exec('PRAGMA foreign_keys = ON');
+    }
     console.log(`Applied migration ${m.id} ${m.name}`);
   }
 }

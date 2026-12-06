@@ -58,7 +58,7 @@ function Home({ token }: { token: string }) {
 
   if (!me) return <main className="page"><ErrorText error={error} />{!error && <p className="muted">Loading…</p>}</main>;
   const d = me.driver;
-  const profileDone = !!(d.name && d.licenseNo);
+  const profileDone = !!(d.name && d.licenseNo && d.phone);
 
   return (
     <>

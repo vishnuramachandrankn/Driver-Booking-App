@@ -24,7 +24,7 @@ export function ActiveJob({ booking: b, onChange, onDone }: { booking: Booking; 
             <strong>{b.customer.name}</strong>
             <p className="muted small">{phoneDisplay(b.customer.phone)}</p>
           </div>
-          <a href={`tel:${b.customer.phone}`}><button>Call</button></a>
+          {b.customer.phone && <a href={`tel:${b.customer.phone}`}><button>Call</button></a>}
         </div>
         <p>{b.pickupAddress}</p>
         <p className="muted small">{b.vehicle.makeModel} · {b.vehicle.regNo} · {b.vehicle.transmission} · {b.bookedHours} h booked</p>

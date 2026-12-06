@@ -60,7 +60,7 @@ export interface Vehicle {
 export interface PersonSummary {
   id: number;
   name: string | null;
-  phone: string;
+  phone: string | null;
   rating?: number | null;
 }
 
@@ -96,7 +96,8 @@ export interface Booking {
 
 export interface Driver {
   id: number;
-  phone: string;
+  phone: string | null;
+  email: string | null;
   name: string | null;
   licenseNo: string | null;
   skill: DriverSkill;
@@ -111,6 +112,7 @@ export interface Driver {
 
 export interface Customer {
   id: number;
-  phone: string;
+  phone: string | null;
+  email: string | null;
   name: string | null;
 }
