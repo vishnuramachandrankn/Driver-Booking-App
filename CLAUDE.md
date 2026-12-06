@@ -38,7 +38,7 @@ Then check:
 In production the ops login code is not shown on screen. After tapping "Send code", read it from the log:
 
 ```
-ssh weshnu@187.127.162.81 "journalctl --user -u driverbooking --no-pager -n 200 | grep '\[otp\]' | tail -3"
+ssh weshnu@187.127.162.81 "journalctl --user -u driverbooking --no-pager -n 200 | grep -F '[otp]' | tail -3"
 ```
 
 Admin numbers are `ADMIN_PHONES` in the settings file; restart the service after changing it.
