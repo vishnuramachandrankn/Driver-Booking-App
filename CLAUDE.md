@@ -43,6 +43,10 @@ ssh weshnu@187.127.162.81 "journalctl --user -u driverbooking --no-pager -n 200 
 
 Admin numbers are `ADMIN_PHONES` in the settings file; restart the service after changing it.
 
+### Google sign-in
+
+Customers and drivers can use "Continue with Google"; admins use phone login only. The OAuth web client lives in Google Cloud project "Driver booking" (`diesel-nova-516906-b8`, owned by the project's Google account) under Google Auth Platform → Clients. Its client ID is `GOOGLE_CLIENT_ID` in the settings file (public, not a secret). The client secret is not used. Allowed origins: the live address, `http://localhost`, `:5173`, `:5174`. The app is in Testing mode, so only the test users listed under Audience can sign in.
+
 ### Server rules
 
 1. No sudo or root: never `sudo`, `apt` or `npm install -g`. Anything needing root goes to the instructor.

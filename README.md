@@ -19,7 +19,7 @@ In production the API serves all three built apps from one address and port.
 - **Hourly trips only.** The base fare covers the first N hours. After that, each started 30 minutes is charged, plus a flat night charge. Ops can change all of these in the dashboard.
 - **Cash only.** The driver collects the cash and taps "cash collected". The platform commission then goes onto that driver's ledger as money they owe. When a driver pays the commission, ops record it with "Record payment".
 - **Start-trip OTP.** The customer sees a 4-digit code once a driver is assigned. The driver must enter it to start the trip.
-- **Login:** phone number + 6-digit OTP for all three apps. Admins must be listed in `ADMIN_PHONES`. No SMS provider is connected yet (see below).
+- **Login:** "Continue with Google" or phone number + 6-digit OTP for customers and drivers (Google users then add a mobile number); phone only for admins. Admins must be listed in `ADMIN_PHONES`. No SMS provider is connected yet (see below).
 
 ### Booking flow
 
