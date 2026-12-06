@@ -17,7 +17,7 @@ In production the API serves all three built apps from one address and port.
 
 - **One city:** Bangalore. Pickups more than 35 km from the centre are refused (`packages/shared/src/constants.ts`).
 - **Hourly trips only.** The base fare covers the first N hours. After that, each started 30 minutes is charged, plus a flat night charge. Ops can change all of these in the dashboard.
-- **Cash only.** The driver collects the cash and taps "cash collected". The platform commission then goes onto that driver's ledger as money they owe. When a driver pays the commission, ops record it with "Record payment".
+- **Payment after the trip: cash or online.** Cash: the driver collects it and taps "cash collected", and the platform commission goes onto that driver's balance as money they owe. Online (Razorpay, only when keys are set): the customer taps "Pay online", and the driver's earning goes onto the balance as money we owe them. The balance nets the two; ops record "Record payment" (driver paid us) or "Record payout" (we paid the driver).
 - **Start-trip OTP.** The customer sees a 4-digit code once a driver is assigned. The driver must enter it to start the trip.
 - **Login:** "Continue with Google" or phone number + 6-digit OTP for customers and drivers (Google users then add a mobile number); phone only for admins. Admins must be listed in `ADMIN_PHONES`. No SMS provider is connected yet (see below).
 
@@ -79,4 +79,4 @@ Runs on the shared course server as app `driverbooking` (port 3702, https://driv
 
 ## Next iterations
 
-Razorpay (pay online, automatic driver payouts) · Google sign-in · scheduled bookings · one-way and outstation trips · cancellation fees · maps address search · native apps (React Native can reuse `packages/shared`).
+Automatic driver payouts (RazorpayX) and refunds · scheduled bookings · one-way and outstation trips · cancellation fees · maps address search · native apps (React Native can reuse `packages/shared`).

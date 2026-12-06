@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Driver, DriverStatus } from '@app/shared';
 import { ErrorText, api, dateTime, phoneDisplay, rupees, useAction, useSocket } from '@app/web';
 
-type Row = Driver & { busyWith: number | null; commissionOwed: number };
+type Row = Driver & { busyWith: number | null; balance: number };
 
 export function Drivers({ token }: { token: string }) {
   const [drivers, setDrivers] = useState<Row[]>([]);
@@ -15,10 +15,17 @@ export function Drivers({ token }: { token: string }) {
 
   const setStatus = (d: Row, status: DriverStatus) => run(async () => { await api(`/admin/drivers/${d.id}/status`, { body: { status } }); await load(); });
   const settle = (d: Row) => {
-    const value = prompt(`${d.name} owes ${rupees(d.commissionOwed)}. Amount received (₹):`, String(Math.max(d.commissionOwed, 0)));
+    const value = prompt(`${d.name} owes ${rupees(d.balance)}. Amount received (₹):`, String(Math.max(d.balance, 0)));
     const amount = Number(value);
     if (!value || !Number.isInteger(amount) || amount <= 0) return;
     run(async () => { await api(`/admin/drivers/${d.id}/settlement`, { body: { amount } }); await load(); });
+  };
+
+  const payout = (d: Row) => {
+    const value = prompt(`We owe ${d.name} ${rupees(-d.balance)} for trips paid online. Amount paid to them (₹):`, String(-d.balance));
+    const amount = Number(value);
+    if (!value || !Number.isInteger(amount) || amount <= 0) return;
+    run(async () => { await api(`/admin/drivers/${d.id}/payout`, { body: { amount } }); await load(); });
   };
 
   const shown = drivers.filter((d) => filter === 'all' || d.status === filter);
@@ -39,7 +46,7 @@ export function Drivers({ token }: { token: string }) {
       <div className="card table-wrap">
         <table>
           <thead>
-            <tr><th>Driver</th><th>Licence</th><th>Drives</th><th>Status</th><th>Now</th><th>Rating</th><th>Commission owed</th><th>Joined</th><th></th></tr>
+            <tr><th>Driver</th><th>Licence</th><th>Drives</th><th>Status</th><th>Now</th><th>Rating</th><th>Balance</th><th>Joined</th><th></th></tr>
           </thead>
           <tbody>
             {shown.length === 0 && <tr><td colSpan={9} className="muted">No drivers.</td></tr>}
@@ -51,12 +58,13 @@ export function Drivers({ token }: { token: string }) {
                 <td>{d.status}</td>
                 <td>{d.busyWith ? `On booking #${d.busyWith}` : d.isOnline ? '🟢 Online' : 'Offline'}</td>
                 <td>{d.rating ?? '—'}</td>
-                <td>{rupees(d.commissionOwed)}</td>
+                <td>{d.balance > 0 ? <>Owes us {rupees(d.balance)}</> : d.balance < 0 ? <>We owe {rupees(-d.balance)}</> : rupees(0)}</td>
                 <td>{dateTime(d.createdAt)}</td>
                 <td className="row">
                   {d.status !== 'approved' && <button className="primary" disabled={busy} onClick={() => setStatus(d, 'approved')}>Approve</button>}
                   {d.status === 'approved' && <button className="danger" disabled={busy} onClick={() => confirm(`Suspend ${d.name}?`) && setStatus(d, 'suspended')}>Suspend</button>}
-                  {d.commissionOwed > 0 && <button disabled={busy} onClick={() => settle(d)}>Record payment</button>}
+                  {d.balance > 0 && <button disabled={busy} onClick={() => settle(d)}>Record payment</button>}
+                  {d.balance < 0 && <button disabled={busy} onClick={() => payout(d)}>Record payout</button>}
                 </td>
               </tr>
             ))}

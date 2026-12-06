@@ -11,6 +11,8 @@ import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';
 import { customerRoutes } from './routes/customer.ts';
 import { driverRoutes } from './routes/driver.ts';
+import { paymentWebhookRoutes } from './routes/payments.ts';
+import { razorpayEnabled } from './payments.ts';
 
 migrate();
 
@@ -27,8 +29,14 @@ app.setErrorHandler((err, req, reply) => {
 });
 
 app.get('/api/health', async () => ({ ok: true }));
-app.get('/api/config', async () => ({ city: CITY, pricing: getPricing(), googleClientId: env.googleClientId || null }));
+app.get('/api/config', async () => ({
+  city: CITY,
+  pricing: getPricing(),
+  googleClientId: env.googleClientId || null,
+  onlinePayments: razorpayEnabled(),
+}));
 await app.register(authRoutes, { prefix: '/api/auth' });
+await app.register(paymentWebhookRoutes, { prefix: '/api/payments' });
 await app.register(customerRoutes, { prefix: '/api/customer' });
 await app.register(driverRoutes, { prefix: '/api/driver' });
 await app.register(adminRoutes, { prefix: '/api/admin' });

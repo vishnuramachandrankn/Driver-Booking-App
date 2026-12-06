@@ -111,6 +111,7 @@ interface BookingRow {
   fare_estimate: number;
   fare_json: string | null;
   payment_status: Booking['paymentStatus'];
+  payment_method: Booking['paymentMethod'];
   needs_manual: number;
   requested_at: string;
   assigned_at: string | null;
@@ -163,7 +164,7 @@ function toBooking(r: BookingRow, view: Role): Booking {
     cancelReason: r.cancel_reason,
     fareEstimate: r.fare_estimate,
     fare: r.fare_json ? (JSON.parse(r.fare_json) as FareBreakdown) : null,
-    paymentMethod: 'cash',
+    paymentMethod: r.payment_method,
     paymentStatus: r.payment_status,
     needsManual: !!r.needs_manual,
     vehicle: { id: r.vehicle_id, makeModel: r.make_model, regNo: r.reg_no, transmission: r.transmission },

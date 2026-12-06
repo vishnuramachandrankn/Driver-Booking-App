@@ -6,7 +6,7 @@ interface EarningsData {
   today: Period;
   last7Days: Period;
   last30Days: Period;
-  commissionOwed: number;
+  balance: number;
   ledger: { id: number; bookingId: number | null; type: string; amount: number; note: string | null; at: string }[];
 }
 
@@ -27,13 +27,16 @@ export function Earnings() {
           </div>
         ))}
       </div>
-      <div className={`card ${data.commissionOwed > 0 ? 'highlight' : ''}`}>
-        <p className="muted small">Commission you owe us</p>
-        <p className="big-number">{rupees(data.commissionOwed)}</p>
-        <p className="small">You keep the cash from trips. Pay the commission to the ops team; they will record it here.</p>
+      <div className={`card ${data.balance > 0 ? 'highlight' : ''}`}>
+        <p className="muted small">{data.balance > 0 ? 'You owe us' : data.balance < 0 ? 'We owe you' : 'Balance'}</p>
+        <p className="big-number">{rupees(Math.abs(data.balance))}</p>
+        <p className="small">
+          Cash trips: you keep the cash and owe us the commission. Online trips: we receive the fare and owe you your earning.
+          The two are netted here; the ops team settles the difference and records it.
+        </p>
       </div>
       <div className="card table-wrap">
-        <h3>Commission history</h3>
+        <h3>Balance history</h3>
         <table>
           <thead><tr><th>When</th><th>What</th><th>Amount</th></tr></thead>
           <tbody>

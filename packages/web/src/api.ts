@@ -40,3 +40,11 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? 'Request failed');
   return data as T;
 }
+
+export interface AppConfig {
+  googleClientId: string | null;
+  onlinePayments: boolean;
+}
+let configPromise: Promise<AppConfig> | null = null;
+/** Public server settings (feature switches), fetched once per page load. */
+export const getConfig = () => (configPromise ??= api<AppConfig>('/config'));

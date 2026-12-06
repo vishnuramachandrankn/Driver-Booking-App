@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, setToken } from './api.ts';
+import { api, getConfig, setToken } from './api.ts';
 
 interface GoogleId {
   initialize(opts: { client_id: string; callback: (r: { credential: string }) => void; ux_mode?: 'popup' }): void;
@@ -11,11 +11,9 @@ declare global {
   }
 }
 
-let configPromise: Promise<{ googleClientId: string | null }> | null = null;
 let scriptPromise: Promise<void> | null = null;
 
-/** The client ID comes from the server, so the same build works locally and in production. */
-const getConfig = () => (configPromise ??= api<{ googleClientId: string | null }>('/config'));
+// Client ID comes from the server config, so the same build works locally and in production.
 
 function loadGoogleScript() {
   scriptPromise ??= new Promise<void>((resolve, reject) => {

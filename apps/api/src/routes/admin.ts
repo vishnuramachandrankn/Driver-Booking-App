@@ -101,7 +101,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.get('/drivers', async () =>
-    listDrivers().map((d) => ({ ...d, busyWith: driverActiveBookingId(d.id) ?? null, commissionOwed: driverBalance(d.id) })));
+    listDrivers().map((d) => ({ ...d, busyWith: driverActiveBookingId(d.id) ?? null, balance: driverBalance(d.id) })));
 
   app.post('/drivers/:id/status', async (req) => {
     const id = idParam(req.params);
@@ -124,8 +124,25 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!getDriver(id)) throw notFound();
     run("INSERT INTO driver_ledger (driver_id, type, amount, note) VALUES (?, 'settlement', ?, ?)",
       id, -amount, note || `Settlement recorded by ${req.user.phone}`);
-    return { commissionOwed: driverBalance(id) };
+    return { balance: driverBalance(id) };
   });
+
+  /** Records money we paid a driver for trips customers paid online. */
+  app.post('/drivers/:id/payout', async (req) => {
+    const id = idParam(req.params);
+    const { amount, note } = parse(z.object({ amount: z.number().int().positive(), note: z.string().max(200).optional() }), req.body);
+    if (!getDriver(id)) throw notFound();
+    run("INSERT INTO driver_ledger (driver_id, type, amount, note) VALUES (?, 'payout', ?, ?)",
+      id, amount, note || `Payout recorded by ${req.user.phone}`);
+    return { balance: driverBalance(id) };
+  });
+
+  /** Online payments, newest first. */
+  app.get('/payments', async () =>
+    all(`SELECT p.id, p.booking_id AS bookingId, p.order_id AS orderId, p.payment_id AS paymentId, p.amount, p.status,
+                p.error, p.created_at AS createdAt, p.paid_at AS paidAt, c.name AS customerName
+         FROM payments p JOIN bookings b ON b.id = p.booking_id JOIN customers c ON c.id = b.customer_id
+         ORDER BY p.id DESC LIMIT 200`));
 
   app.get('/pricing', async () => getPricing());
 

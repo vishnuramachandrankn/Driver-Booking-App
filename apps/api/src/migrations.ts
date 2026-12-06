@@ -161,4 +161,42 @@ DROP TABLE drivers;
 ALTER TABLE drivers_new RENAME TO drivers;
 `,
   },
+  {
+    id: 3,
+    name: 'online_payments',
+    rebuildsTables: true,
+    // One row per Razorpay order. Amounts in whole rupees, like everywhere else.
+    // Ledger: positive = driver owes us, negative = we owe the driver.
+    //   earning_due (negative): driver's share of a fare the customer paid us online
+    //   payout (positive): money we paid the driver
+    sql: `
+CREATE TABLE payments (
+  id INTEGER PRIMARY KEY,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id),
+  provider TEXT NOT NULL DEFAULT 'razorpay',
+  order_id TEXT NOT NULL UNIQUE,
+  payment_id TEXT,
+  amount INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','paid','failed')),
+  error TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  paid_at TEXT
+);
+CREATE INDEX payments_booking ON payments(booking_id);
+
+CREATE TABLE driver_ledger_new (
+  id INTEGER PRIMARY KEY,
+  driver_id INTEGER NOT NULL REFERENCES drivers(id),
+  booking_id INTEGER REFERENCES bookings(id),
+  type TEXT NOT NULL CHECK (type IN ('commission_due','settlement','earning_due','payout','adjustment')),
+  amount INTEGER NOT NULL,
+  note TEXT,
+  at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+INSERT INTO driver_ledger_new SELECT * FROM driver_ledger;
+DROP TABLE driver_ledger;
+ALTER TABLE driver_ledger_new RENAME TO driver_ledger;
+CREATE INDEX driver_ledger_driver ON driver_ledger(driver_id);
+`,
+  },
 ];

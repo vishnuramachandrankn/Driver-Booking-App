@@ -20,6 +20,12 @@ export const env = {
   corsOrigins: list(process.env.CORS_ORIGINS),
   /** OAuth web client ID from Google Cloud (public, not a secret). Empty = Google sign-in off. */
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
+  /** Razorpay keys. Online payment is off until key ID and secret are set. */
+  razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID ?? '',
+    keySecret: process.env.RAZORPAY_KEY_SECRET ?? '',
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? '',
+  },
 };
 
 if (env.isProd && (env.jwtSecret === 'change-me' || env.jwtSecret.length < 32)) {

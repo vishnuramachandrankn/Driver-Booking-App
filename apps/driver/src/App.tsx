@@ -10,7 +10,7 @@ import { ProfileForm } from './ProfileForm.tsx';
 interface Me {
   driver: Driver;
   activeBooking: Booking | null;
-  commissionOwed: number;
+  balance: number;
 }
 
 export function App() {
@@ -81,7 +81,7 @@ function Home({ token }: { token: string }) {
             <nav className="tabs">
               <button className={tab === 'work' ? 'active' : ''} onClick={() => setTab('work')}>Trips</button>
               <button className={tab === 'earnings' ? 'active' : ''} onClick={() => setTab('earnings')}>
-                Earnings {me.commissionOwed > 0 && <span className="badge">owe {rupees(me.commissionOwed)}</span>}
+                Earnings {me.balance > 0 && <span className="badge">you owe {rupees(me.balance)}</span>}{me.balance < 0 && <span className="badge">we owe {rupees(-me.balance)}</span>}
               </button>
             </nav>
             {tab === 'earnings' ? (

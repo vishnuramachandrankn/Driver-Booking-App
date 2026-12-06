@@ -47,6 +47,10 @@ Admin numbers are `ADMIN_PHONES` in the settings file; restart the service after
 
 Customers and drivers can use "Continue with Google"; admins use phone login only. The OAuth web client lives in Google Cloud project "Driver booking" (`diesel-nova-516906-b8`, owned by the project's Google account) under Google Auth Platform → Clients. Its client ID is `GOOGLE_CLIENT_ID` in the settings file (public, not a secret). The client secret is not used. Allowed origins: the live address, `http://localhost`, `:5173`, `:5174`. The app is in Testing mode, so only the test users listed under Audience can sign in.
 
+### Online payments (Razorpay)
+
+Off until `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are in the settings file (restart after changing). The customer pays the final fare after the trip; cash still works. Webhook: `https://driverbooking-weshnu.dhilber.in/api/payments/razorpay/webhook`, events `payment.captured`, `order.paid`, `payment.failed`, secret in `RAZORPAY_WEBHOOK_SECRET`. Payment rows are in the `payments` table; ops sees them at `GET /api/admin/payments`. Driver balance (`driver_ledger`): positive = driver owes us (cash commission), negative = we owe the driver (online earning). A `paid_twice` event or `[razorpay] ... needs a refund` log line means a cash trip was also paid online: refund it in the Razorpay Dashboard.
+
 ### Server rules
 
 1. No sudo or root: never `sudo`, `apt` or `npm install -g`. Anything needing root goes to the instructor.

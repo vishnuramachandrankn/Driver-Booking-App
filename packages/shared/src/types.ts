@@ -23,7 +23,9 @@ export const STATUS_LABEL: Record<BookingStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+/** 'collected' = paid, in cash or online. */
 export type PaymentStatus = 'pending' | 'collected';
+export type PaymentMethod = 'cash' | 'online';
 
 export interface PricingConfig {
   /** Fare for the first `baseHours`. */
@@ -81,7 +83,7 @@ export interface Booking {
   cancelReason: string | null;
   fareEstimate: number;
   fare: FareBreakdown | null;
-  paymentMethod: 'cash';
+  paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   needsManual: boolean;
   vehicle: Vehicle;

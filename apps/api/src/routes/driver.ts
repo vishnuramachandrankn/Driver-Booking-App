@@ -41,7 +41,7 @@ export async function driverRoutes(app: FastifyInstance) {
 
   app.get('/me', async (req) => {
     const driver = me(req.user.id);
-    return { driver, activeBooking: activeBookingForDriver(driver.id), commissionOwed: driverBalance(driver.id) };
+    return { driver, activeBooking: activeBookingForDriver(driver.id), balance: driverBalance(driver.id) };
   });
 
   app.patch('/me', async (req) => {
@@ -163,7 +163,7 @@ export async function driverRoutes(app: FastifyInstance) {
       today: sum(new Date(startOfTodayIst.getTime() - 330 * 60_000).toISOString()),
       last7Days: sum(since(7)),
       last30Days: sum(since(30)),
-      commissionOwed: driverBalance(id),
+      balance: driverBalance(id),
       ledger: all('SELECT id, booking_id AS bookingId, type, amount, note, at FROM driver_ledger WHERE driver_id = ? ORDER BY id DESC LIMIT 50', id),
     };
   });

@@ -3,6 +3,7 @@ import type { Booking } from '@app/shared';
 import {
   ErrorText, FareTable, StatusBadge, api, elapsedMinutes, minutesLabel, phoneDisplay, rupees, time, useAction, useTicker,
 } from '@app/web';
+import { PaySection } from './Pay.tsx';
 
 interface Props {
   booking: Booking;
@@ -75,9 +76,7 @@ export function BookingView({ booking: b, onChange, onDone }: Props) {
           <h2>Trip completed</h2>
           <p>{time(b.startedAt)} – {time(b.endedAt)}</p>
           <FareTable fare={b.fare} />
-          <p className="big-number">
-            {b.paymentStatus === 'collected' ? `Paid ${rupees(b.fare.total)} in cash` : `Please pay ${rupees(b.fare.total)} in cash to your driver`}
-          </p>
+          <PaySection booking={b} onChange={onChange} />
           <Rate booking={b} onChange={onChange} />
           <button className="primary" onClick={onDone}>Done</button>
         </section>

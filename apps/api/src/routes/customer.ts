@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { CITY, MAX_BOOKING_HOURS, estimateFare, isInServiceArea, type Vehicle } from '@app/shared';
 import { requireRole, setAccountPhone } from '../auth.ts';
+import { createOrder, verifyCheckout } from '../payments.ts';
 import {
   activeBookingForCustomer,
   eligibleDrivers,
@@ -133,6 +134,20 @@ export async function customerRoutes(app: FastifyInstance) {
     publishBooking(row.id);
     nudgeDrivers();
     return getBooking(row.id, 'customer');
+  });
+
+  /** Starts an online payment for a completed trip; the app opens Razorpay Checkout with this. */
+  app.post('/bookings/:id/pay', async (req) => createOrder(idParam(req.params), req.user.id));
+
+  /** Razorpay Checkout's success callback, checked against Razorpay's signature. */
+  app.post('/payments/verify', async (req) => {
+    const body = parse(
+      z.object({ orderId: z.string().min(5), paymentId: z.string().min(5), signature: z.string().min(10) }),
+      req.body,
+    );
+    verifyCheckout(req.user.id, body.orderId, body.paymentId, body.signature);
+    const bookingId = one<{ booking_id: number }>('SELECT booking_id FROM payments WHERE order_id = ?', body.orderId)!.booking_id;
+    return getBooking(bookingId, 'customer');
   });
 
   app.post('/bookings/:id/rate', async (req) => {

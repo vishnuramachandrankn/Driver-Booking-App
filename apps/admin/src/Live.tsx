@@ -67,7 +67,7 @@ export function Live({ token, scope }: { token: string; scope: 'active' | 'all' 
                 <td>
                   <StatusBadge status={b.status} />
                   {b.needsManual && b.status === 'searching' && <div className="small" style={{ color: 'var(--warn)' }}>Assign manually</div>}
-                  {b.status === 'completed' && <div className="small muted">cash {b.paymentStatus}</div>}
+                  {b.status === 'completed' && <div className="small muted">{b.paymentStatus === 'collected' ? (b.paymentMethod === 'online' ? 'paid online' : 'paid cash') : 'payment pending'}</div>}
                 </td>
                 <td>{dateTime(b.requestedAt)}</td>
                 <td>{b.customer.name}<div className="small muted">{phoneDisplay(b.customer.phone)}</div></td>

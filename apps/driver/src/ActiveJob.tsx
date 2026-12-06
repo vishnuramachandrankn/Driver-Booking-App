@@ -55,13 +55,22 @@ export function ActiveJob({ booking: b, onChange, onDone }: { booking: Booking; 
 
       {b.status === 'completed' && b.fare && (
         <section className="card stack">
-          <h2>Collect {rupees(b.fare.total)} in cash</h2>
-          <FareTable fare={b.fare} showSplit />
           {b.paymentStatus === 'pending' ? (
-            <button className="primary big" disabled={busy} onClick={() => act('cash-collected')}>I have collected {rupees(b.fare.total)}</button>
+            <>
+              <h2>Collect {rupees(b.fare.total)}</h2>
+              <p className="muted small">The customer can pay you cash, or pay online in their app (this screen updates when they do).</p>
+              <FareTable fare={b.fare} showSplit />
+              <button className="primary big" disabled={busy} onClick={() => act('cash-collected')}>I have collected {rupees(b.fare.total)} in cash</button>
+            </>
           ) : (
             <>
-              <p>Cash collected. {rupees(b.fare.commission)} commission has been added to your balance.</p>
+              <h2>{b.paymentMethod === 'online' ? `Paid online: ${rupees(b.fare.total)}` : `Cash collected: ${rupees(b.fare.total)}`}</h2>
+              <FareTable fare={b.fare} showSplit />
+              <p>
+                {b.paymentMethod === 'online'
+                  ? `Your earning of ${rupees(b.fare.driverEarning)} has been added to what we owe you.`
+                  : `${rupees(b.fare.commission)} commission has been added to what you owe us.`}
+              </p>
               <button className="primary" onClick={onDone}>Back to requests</button>
             </>
           )}
